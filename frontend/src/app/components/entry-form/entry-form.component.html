@@ -1,0 +1,159 @@
+<div class="drawer-shell">
+  <!-- Sticky Drawer Header -->
+  <div class="drawer-header">
+    <div>
+      <span class="status-pill" [ngClass]="viewOnly ? 'status-info' : (isEditMode ? 'status-warning' : 'status-brand')">
+        <span class="status-dot"></span>
+        <span>{{ viewOnly ? 'Read-Only View' : (isEditMode ? 'Edit Mode' : 'New Entry') }}</span>
+      </span>
+      <h2>{{ drawerTitle }}</h2>
+    </div>
+    <button type="button" class="drawer-close-btn" (click)="onCancel()" [disabled]="submitting" aria-label="Close drawer">
+      &times;
+    </button>
+  </div>
+
+  <!-- Scrollable Drawer Body -->
+  <form class="drawer-form" [formGroup]="entryForm" (ngSubmit)="onSubmit()" novalidate>
+    <div class="drawer-body">
+      <div *ngIf="serverError" class="alert alert-error" role="alert">
+        <span><strong>Error:</strong> {{ serverError }}</span>
+      </div>
+
+      <div *ngIf="editingEntry && viewOnly" class="entry-id-box">
+        <span>Entry ID (UUID)</span>
+        <code>{{ editingEntry.entryId }}</code>
+      </div>
+
+      <!-- Selectable Machine Chip Cards -->
+      <div class="chip-section">
+        <label class="field-label">
+          Select Machine <span class="req">*</span>
+        </label>
+        <div class="machine-chips">
+          <button
+            *ngFor="let m of machines"
+            type="button"
+            class="chip-card"
+            [class.chip-active]="entryForm.get('machineId')?.value === m"
+            [disabled]="viewOnly"
+            (click)="selectMachineChip(m)">
+            <span class="chip-circle">{{ machineBadgeCode(m) }}</span>
+            <span class="chip-text">{{ m }}</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- 2-Column Form Grid -->
+      <div class="form-grid">
+        <div class="form-field">
+          <label for="form-machine" class="field-label">
+            Machine <span class="req">*</span>
+          </label>
+          <select id="form-machine" formControlName="machineId">
+            <option *ngFor="let m of machines" [value]="m">{{ m }}</option>
+          </select>
+          <small class="field-error" *ngIf="hasError('machineId', 'required')">
+            Machine is required.
+          </small>
+        </div>
+
+        <div class="form-field">
+          <label for="form-date" class="field-label">
+            Shift Date <span class="req">*</span>
+          </label>
+          <input id="form-date" type="date" formControlName="shiftDate">
+          <small class="field-error" *ngIf="hasError('shiftDate', 'required')">
+            Shift date is required.
+          </small>
+          <small class="field-error" *ngIf="hasError('shiftDate', 'pattern')">
+            Date must follow YYYY-MM-DD format.
+          </small>
+        </div>
+
+        <div class="form-field form-field-full">
+          <label for="form-hour" class="field-label">
+            Hour (0–23) <span class="req">*</span>
+          </label>
+          <select id="form-hour" formControlName="hour">
+            <option *ngFor="let h of hours" [ngValue]="h">{{ formatHourLabel(h) }}</option>
+          </select>
+          <small class="field-error" *ngIf="hasError('hour', 'min') || hasError('hour', 'max')">
+            Hour must be between 0 and 23.
+          </small>
+        </div>
+
+        <div class="form-field">
+          <label for="form-produced" class="field-label">
+            Produced Quantity <span class="req">*</span>
+          </label>
+          <input id="form-produced" type="number" min="0" step="1" formControlName="producedQty">
+          <small class="field-error" *ngIf="hasError('producedQty', 'required')">
+            Produced quantity is required.
+          </small>
+          <small class="field-error" *ngIf="hasError('producedQty', 'min')">
+            Produced quantity must be 0 or greater.
+          </small>
+          <small class="field-error" *ngIf="hasError('producedQty', 'notInteger')">
+            Produced quantity must be a whole number.
+          </small>
+        </div>
+
+        <div class="form-field">
+          <label for="form-rejected" class="field-label">
+            Rejected Quantity <span class="req">*</span>
+          </label>
+          <input id="form-rejected" type="number" min="0" step="1" formControlName="rejectedQty">
+          <small class="field-error" *ngIf="hasError('rejectedQty', 'required')">
+            Rejected quantity is required.
+          </small>
+          <small class="field-error" *ngIf="hasError('rejectedQty', 'min')">
+            Rejected quantity must be 0 or greater.
+          </small>
+          <small class="field-error" *ngIf="hasError('rejectedQty', 'notInteger')">
+            Rejected quantity must be a whole number.
+          </small>
+        </div>
+      </div>
+
+      <div
+        *ngIf="entryForm.hasError('rejectedExceedsProduced') && (entryForm.get('rejectedQty')?.touched || entryForm.get('producedQty')?.touched)"
+        class="field-error rule-error">
+        Rejected quantity cannot exceed produced quantity.
+      </div>
+
+      <!-- Summary Highlight Box -->
+      <div class="summary-preview">
+        <div>
+          <span>Accepted Qty</span>
+          <strong class="text-green">{{ liveAcceptedPreview | number }}</strong>
+        </div>
+        <div>
+          <span>Reject Rate</span>
+          <strong class="text-danger">{{ liveRejectPercentPreview }}%</strong>
+        </div>
+      </div>
+    </div>
+
+    <!-- Sticky Drawer Footer -->
+    <div class="drawer-footer">
+      <button *ngIf="!viewOnly" type="button" class="btn btn-ghost" (click)="onClearForm()" [disabled]="submitting">
+        Clear Form
+      </button>
+      <span *ngIf="viewOnly"></span>
+
+      <div class="footer-actions">
+        <button type="button" class="btn btn-secondary" (click)="onCancel()" [disabled]="submitting">
+          Cancel
+        </button>
+        <button *ngIf="viewOnly" type="button" class="btn btn-primary" (click)="onSwitchToEdit()">
+          Edit Entry
+        </button>
+        <button *ngIf="!viewOnly" type="submit" class="btn btn-primary" [disabled]="submitting">
+          <span *ngIf="submitting" class="spinner" aria-hidden="true"></span>
+          <span>{{ submitting ? 'Saving...' : (isEditMode ? 'Update Entry' : 'Save Production') }}</span>
+        </button>
+      </div>
+    </div>
+  </form>
+</div>

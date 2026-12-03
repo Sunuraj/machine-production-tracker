@@ -1,0 +1,125 @@
+{
+  "ModelName": "MachineProductionTracker",
+  "ModelMetadata": {
+    "Author": "Machine Production Tracker",
+    "DateCreated": "Dec 03, 2026, 03:30 PM",
+    "DateLastModified": "Dec 03, 2026, 04:35 PM",
+    "Description": "DynamoDB single-table model for Machine Production Tracker using Entry items and atomic Slot Lock items.",
+    "AWSService": "Amazon DynamoDB",
+    "Version": "3.0"
+  },
+  "DataModel": [
+    {
+      "TableName": "ProductionEntries",
+      "KeyAttributes": {
+        "PartitionKey": {
+          "AttributeName": "PK",
+          "AttributeType": "S"
+        },
+        "SortKey": {
+          "AttributeName": "SK",
+          "AttributeType": "S"
+        }
+      },
+      "NonKeyAttributes": [
+        {
+          "AttributeName": "entryId",
+          "AttributeType": "S"
+        },
+        {
+          "AttributeName": "machineId",
+          "AttributeType": "S"
+        },
+        {
+          "AttributeName": "shiftDate",
+          "AttributeType": "S"
+        },
+        {
+          "AttributeName": "hour",
+          "AttributeType": "N"
+        },
+        {
+          "AttributeName": "machineDate",
+          "AttributeType": "S"
+        },
+        {
+          "AttributeName": "producedQty",
+          "AttributeType": "N"
+        },
+        {
+          "AttributeName": "rejectedQty",
+          "AttributeType": "N"
+        }
+      ],
+      "GlobalSecondaryIndexes": [
+        {
+          "IndexName": "MachineDateIndex",
+          "KeyAttributes": {
+            "PartitionKey": {
+              "AttributeName": "machineDate",
+              "AttributeType": "S"
+            },
+            "SortKey": {
+              "AttributeName": "hour",
+              "AttributeType": "N"
+            }
+          },
+          "Projection": {
+            "ProjectionType": "ALL"
+          }
+        }
+      ],
+      "TableData": [
+        {
+          "PK": { "S": "ENTRY#11111111-1111-4111-8111-111111111101" },
+          "SK": { "S": "METADATA" },
+          "entryId": { "S": "11111111-1111-4111-8111-111111111101" },
+          "machineId": { "S": "IMM-01" },
+          "shiftDate": { "S": "2026-12-03" },
+          "hour": { "N": "8" },
+          "machineDate": { "S": "IMM-01#2026-12-03" },
+          "producedQty": { "N": "480" },
+          "rejectedQty": { "N": "10" }
+        },
+        {
+          "PK": { "S": "SLOT#IMM-01#2026-12-03#8" },
+          "SK": { "S": "LOCK" },
+          "entryId": { "S": "11111111-1111-4111-8111-111111111101" }
+        },
+        {
+          "PK": { "S": "ENTRY#11111111-1111-4111-8111-111111111102" },
+          "SK": { "S": "METADATA" },
+          "entryId": { "S": "11111111-1111-4111-8111-111111111102" },
+          "machineId": { "S": "IMM-01" },
+          "shiftDate": { "S": "2026-12-03" },
+          "hour": { "N": "9" },
+          "machineDate": { "S": "IMM-01#2026-12-03" },
+          "producedQty": { "N": "500" },
+          "rejectedQty": { "N": "12" }
+        },
+        {
+          "PK": { "S": "SLOT#IMM-01#2026-12-03#9" },
+          "SK": { "S": "LOCK" },
+          "entryId": { "S": "11111111-1111-4111-8111-111111111102" }
+        },
+        {
+          "PK": { "S": "ENTRY#11111111-1111-4111-8111-111111111103" },
+          "SK": { "S": "METADATA" },
+          "entryId": { "S": "11111111-1111-4111-8111-111111111103" },
+          "machineId": { "S": "IMM-02" },
+          "shiftDate": { "S": "2026-12-03" },
+          "hour": { "N": "10" },
+          "machineDate": { "S": "IMM-02#2026-12-03" },
+          "producedQty": { "N": "420" },
+          "rejectedQty": { "N": "8" }
+        },
+        {
+          "PK": { "S": "SLOT#IMM-02#2026-12-03#10" },
+          "SK": { "S": "LOCK" },
+          "entryId": { "S": "11111111-1111-4111-8111-111111111103" }
+        }
+      ],
+      "BillingMode": "PAY_PER_REQUEST"
+    }
+  ]
+}

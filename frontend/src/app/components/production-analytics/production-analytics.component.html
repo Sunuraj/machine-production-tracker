@@ -1,0 +1,63 @@
+<section class="analytics-section">
+  <div class="analytics-grid">
+    <div class="card chart-card">
+      <div class="chart-header">
+        <div>
+          <h3>Hourly Production Trend</h3>
+          <p>Produced vs accepted quantities ({{ selectedMachineLabel }})</p>
+        </div>
+      </div>
+      <div class="chart-body">
+        <div *ngIf="!hasFilteredEntries" class="chart-empty">
+          No logged entries in the current selection.
+        </div>
+        <canvas #hourlyTrendCanvas [hidden]="!hasFilteredEntries"></canvas>
+      </div>
+    </div>
+
+    <div class="card chart-card">
+      <div class="chart-header">
+        <div>
+          <h3>Accepted vs Rejected Quantities</h3>
+          <p>Quality output breakdown ({{ selectedMachineLabel }})</p>
+        </div>
+      </div>
+      <div class="chart-body">
+        <div *ngIf="!hasFilteredEntries" class="chart-empty">
+          No logged entries in the current selection.
+        </div>
+        <canvas #acceptedRejectedCanvas [hidden]="!hasFilteredEntries"></canvas>
+      </div>
+    </div>
+
+    <div class="card chart-card">
+      <div class="chart-header">
+        <div>
+          <h3>Machine-Wise Production Comparison</h3>
+          <p>IMM-01, IMM-02, and IMM-03 totals for selected date range</p>
+        </div>
+      </div>
+      <div class="chart-body">
+        <div *ngIf="!hasAnyMachineData" class="chart-empty">
+          No production records found across IMM-01, IMM-02, or IMM-03.
+        </div>
+        <canvas #machineComparisonCanvas [hidden]="!hasAnyMachineData"></canvas>
+      </div>
+    </div>
+
+    <div class="card chart-card">
+      <div class="chart-header">
+        <div>
+          <h3>Rejection Percentage</h3>
+          <p>Hourly reject rate % ({{ selectedMachineLabel }})</p>
+        </div>
+      </div>
+      <div class="chart-body">
+        <div *ngIf="!hasFilteredEntries" class="chart-empty">
+          No logged entries in the current selection.
+        </div>
+        <canvas #rejectionRateCanvas [hidden]="!hasFilteredEntries"></canvas>
+      </div>
+    </div>
+  </div>
+</section>

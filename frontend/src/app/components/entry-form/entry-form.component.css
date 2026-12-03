@@ -1,0 +1,235 @@
+.drawer-shell {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.drawer-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 1rem;
+  padding: 1.1rem 1.5rem;
+  background: linear-gradient(180deg, #F8FAFC 0%, #FFFFFF 100%);
+  border-bottom: 1px solid var(--border-color);
+  flex-shrink: 0;
+}
+
+.drawer-header h2 {
+  margin: 0.45rem 0 0;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--text-heading);
+}
+
+.drawer-close-btn {
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  border: 1px solid var(--border-strong);
+  background: #FFFFFF;
+  color: var(--text-muted);
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.drawer-close-btn:hover:not(:disabled) {
+  background: var(--brand-soft);
+  color: var(--brand-primary);
+  border-color: var(--brand-primary);
+}
+
+.drawer-form {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+
+.drawer-body {
+  padding: 24px;
+  overflow-y: auto;
+  flex: 1;
+}
+
+.entry-id-box {
+  background-color: var(--surface-subtle);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm);
+  padding: 0.6rem 0.8rem;
+  margin-bottom: 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  font-size: 11.5px;
+  color: var(--text-muted);
+}
+
+.entry-id-box code {
+  font-size: 12px;
+  color: var(--text-heading);
+  word-break: break-all;
+}
+
+.chip-section {
+  margin-bottom: 1.15rem;
+}
+
+.machine-chips {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.6rem;
+  margin-top: 0.35rem;
+}
+
+.chip-card {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 0.65rem;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  background: #FFFFFF;
+  cursor: pointer;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--text-body);
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.chip-card:hover:not(:disabled) {
+  background: var(--brand-soft);
+}
+
+.chip-circle {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--neutral-bg);
+  color: var(--text-muted);
+  font-size: 10.5px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.chip-active {
+  border-color: var(--brand-primary);
+  background-color: var(--brand-soft);
+  color: var(--brand-primary);
+}
+
+.chip-active .chip-circle {
+  background-color: var(--brand-primary);
+  color: #FFFFFF;
+}
+
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+.form-field {
+  display: flex;
+  flex-direction: column;
+}
+
+.form-field-full {
+  grid-column: 1 / -1;
+}
+
+.field-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-heading);
+  margin-bottom: 0.35rem;
+}
+
+.req {
+  color: var(--brand-primary);
+}
+
+.form-field input,
+.form-field select {
+  padding: 0.55rem 0.7rem;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  font-size: 12.5px;
+  color: var(--text-heading);
+  background-color: #FFFFFF;
+}
+
+.form-field input:disabled,
+.form-field select:disabled {
+  background-color: var(--surface-subtle);
+  color: var(--text-muted);
+}
+
+.form-field input:focus,
+.form-field select:focus {
+  outline: none;
+  border-color: var(--brand-primary);
+  box-shadow: 0 0 0 3px rgba(219, 34, 42, 0.12);
+}
+
+.field-error {
+  color: var(--danger-dark);
+  font-size: 11.5px;
+  margin-top: 0.25rem;
+}
+
+.rule-error {
+  margin-top: 0.75rem;
+  font-weight: 600;
+}
+
+.summary-preview {
+  margin-top: 1.15rem;
+  padding: 0.8rem 1rem;
+  background-color: var(--brand-soft);
+  border: 1px solid #FDE2E1;
+  border-radius: var(--radius-md);
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 0.75rem;
+}
+
+.summary-preview span {
+  display: block;
+  font-size: 11.5px;
+  color: var(--text-muted);
+}
+
+.summary-preview strong {
+  font-size: 15px;
+  font-weight: 800;
+}
+
+.text-green { color: var(--success-dark); }
+.text-danger { color: var(--danger-dark); }
+
+.drawer-footer {
+  padding: 0.9rem 1.5rem;
+  background-color: var(--surface-subtle);
+  border-top: 1px solid var(--border-color);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+  flex-shrink: 0;
+}
+
+.footer-actions {
+  display: flex;
+  gap: 0.6rem;
+}
+
+@media (max-width: 520px) {
+  .form-grid,
+  .machine-chips {
+    grid-template-columns: 1fr;
+  }
+}
