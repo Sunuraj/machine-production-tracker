@@ -1,297 +1,164 @@
 # Machine Production Tracker
 
-## 1. Project Overview
+A full-stack web application for monitoring and managing hourly production data across multiple injection molding machines.
 
-**Machine Production Tracker** is a full-stack application for logging, viewing, updating, and deleting hourly injection moulding production data across three fixed machines (**IMM-01**, **IMM-02**, and **IMM-03**). It tracks produced and rejected quantities per machine, shift date, and hour (`0–23`), calculates accepted quantity (`producedQty - rejectedQty`) and reject percentage (`(rejectedQty / producedQty) * 100`), and guarantees one entry per `(machineId, shiftDate, hour)` slot using DynamoDB atomic transactions.
+## Project Overview
 
----
+Machine Production Tracker helps plant operators record production quantities, track rejected products, monitor machine performance, and analyze production efficiency.
 
-## 2. Technology Stack
+## Features
 
-- **Backend**: Java 17, Maven, AWS Lambda (`RequestHandler<APIGatewayProxyRequestEvent, APIGatewayProxyResponseEvent>`), AWS SDK for Java v2 (`DynamoDbClient`), built-in `com.sun.net.httpserver.HttpServer`, Jackson JSON, JUnit 5, Mockito.
-- **Database**: Amazon DynamoDB Local (`http://localhost:8000`, region `us-east-1`, local test credentials `test` / `test`), modeled with NoSQL Workbench (no Docker, no AWS account).
-- **Frontend**: Angular 11, TypeScript, Angular `HttpClient`, Reactive Forms, HTML, CSS.
+- **Production Management:** Create, view, update, and delete production entries.
+- **Machine Tracking:** Monitor IMM-01, IMM-02, and IMM-03.
+- **Hourly Production:** Record production data for each machine and shift hour.
+- **Quality Monitoring:** Track accepted and rejected quantities.
+- **Dashboard:** View total produced, accepted, rejected, and production efficiency.
+- **Analytics:** Visualize production performance using charts.
+- **Validation:** Prevent duplicate machine/date/hour entries and invalid quantities.
+- **Search and Filtering:** Filter production records by machine and date.
 
----
+## Technology Stack
 
-## 3. Architecture
+| Layer | Technology |
+|---|---|
+| Frontend | Angular 11, TypeScript, HTML, CSS |
+| Backend | Java 17 |
+| Serverless Architecture | AWS Lambda Handler |
+| Local HTTP Server | Java HttpServer |
+| Database | Amazon DynamoDB |
+| Local Database | DynamoDB Local |
+| AWS SDK | AWS SDK for Java 2.x |
+| Testing | JUnit 5, Karma, Jasmine |
 
-```text
-[ Angular 11 UI (:4200) ]
-         |
-         |  HTTP / JSON (HttpClient + CORS)
-         v
-[ LocalHttpServer (:8080) ]  <-- Local stand-in for AWS API Gateway
-         |
-         |  APIGatewayProxyRequestEvent
-         v
-[ ProductionEntryHandler ]   <-- AWS Lambda RequestHandler (routing & HTTP status mapping)
-         |
-         |  EntryRequest / params
-         v
-[ ProductionEntryService ]   <-- Business validation, UUID generation
-         |
-         |  ProductionRepository interface
-         v
-[ DynamoDbProductionRepository ] <-- AWS SDK v2 (GetItem, Query, PutItem, TransactWriteItems)
-         |
-         v
-[ DynamoDB Local (:8000) ]   <-- ProductionEntries table + MachineDateIndex GSI
-```
+## System Architecture
 
----
+1. Angular frontend sends HTTP requests to the backend.
+2. The local Java HTTP server forwards requests to AWS Lambda-style handlers.
+3. Lambda handlers process requests and invoke the service layer.
+4. The repository layer communicates with DynamoDB Local.
+5. The API returns responses to Angular for displaying production data.
 
-## 4. Folder Structure
+## Machines
 
-```text
-machine-production-tracker/
-├── db/
-│   └── entries-model.json                          # NoSQL Workbench table & GSI export
-├── backend/
-│   ├── pom.xml                                     # Java 17 & AWS SDK v2 Maven config
-│   └── src/
-│       ├── main/java/com/tracker/
-│       │   ├── config/
-│       │   │   ├── DynamoDbClientFactory.java      # Local DynamoDB endpoint & test credentials
-│       │   │   ├── DynamoDbTableSetup.java         # Verifies table exists without overwriting
-│       │   │   └── JsonMapper.java                 # Shared Jackson ObjectMapper (rejects decimals for ints)
-│       │   ├── exception/
-│       │   │   ├── ConflictException.java          # Maps to 409
-│       │   │   ├── NotFoundException.java          # Maps to 404
-│       │   │   └── ValidationException.java        # Maps to 400
-│       │   ├── handler/
-│       │   │   └── ProductionEntryHandler.java     # AWS Lambda RequestHandler
-│       │   ├── model/
-│       │   │   ├── EntryRequest.java               # Input payload DTO
-│       │   │   ├── ErrorResponse.java              # Standard JSON error payload
-│       │   │   ├── MachineId.java                  # Enum: IMM-01, IMM-02, IMM-03
-│       │   │   └── ProductionEntry.java            # Domain model + acceptedQty / rejectPercentage
-│       │   ├── repository/
-│       │   │   ├── ProductionRepository.java       # Persistence interface
-│       │   │   └── DynamoDbProductionRepository.java # GetItem, Query, TransactWriteItems
-│       │   ├── server/
-│       │   │   ├── LocalHttpServer.java            # Java HttpServer wrapper on port 8080
-│       │   │   └── LocalLambdaContext.java         # Minimal AWS Lambda Context
-│       │   └── service/
-│       │       └── ProductionEntryService.java     # Business rules & UUID generation
-│       └── test/java/com/tracker/
-│           ├── handler/ProductionEntryHandlerTest.java
-│           ├── service/ProductionEntryServiceTest.java
-│           └── repository/DynamoDbProductionRepositoryIT.java
-├── frontend/
-│   ├── package.json
-│   └── src/
-│       ├── environments/
-│       └── app/
-│           ├── models/production-entry.model.ts
-│           ├── services/production-entry.service.ts
-│           └── components/
-│               ├── entry-form/                     # Reactive Form (Add, Update, Cancel Edit, New Entry)
-│               └── entry-dashboard/                # Filters, KPI cards, hourly table, Edit/Delete
-└── README.md
-```
+- IMM-01 – Injection Molding Unit
+- IMM-02 – Injection Molding Unit
+- IMM-03 – Injection Molding Unit
 
----
+## API Endpoints
 
-## 5. Database Schema
+| Method | Endpoint | Description |
+|---|---|---|
+| POST | `/entries` | Create production entry |
+| GET | `/entries?machineId=IMM-01&date=2026-12-03` | Retrieve entries |
+| PUT | `/entries/{entryId}` | Update production entry |
+| DELETE | `/entries/{entryId}` | Delete production entry |
 
-Single table **`ProductionEntries`** (`PAY_PER_REQUEST`):
-- **Partition Key (`PK`)**: String
-- **Sort Key (`SK`)**: String
+## Business Validations
 
-Two item types live in `ProductionEntries` ([db/entries-model.json](db/entries-model.json)):
+- Only IMM-01, IMM-02, and IMM-03 are allowed.
+- Produced quantity must be zero or greater.
+- Rejected quantity must be zero or greater.
+- Rejected quantity cannot exceed produced quantity.
+- Only one entry is allowed per machine, date, and hour.
+- HTTP 400 is returned for invalid input.
+- HTTP 409 is returned for duplicate entries.
 
-1. **Production Entry Item**
-   - `PK`: `ENTRY#<entryId>`
-   - `SK`: `METADATA`
-   - Attributes: `entryId` (String UUID), `machineId` (String), `shiftDate` (String `YYYY-MM-DD`), `hour` (Number `0–23`), `machineDate` (String `<machineId>#<shiftDate>`), `producedQty` (Number), `rejectedQty` (Number)
-2. **Slot Lock Item** (prevents duplicate `(machineId, shiftDate, hour)` entries)
-   - `PK`: `SLOT#<machineId>#<shiftDate>#<hour>`
-   - `SK`: `LOCK`
-   - Attributes: `entryId` (String)
+## Database Design
 
----
+**Table:** `ProductionEntries`
 
-## 6. DynamoDB GSI Design
+**Primary Key:**
+- Partition Key: `PK`
+- Sort Key: `SK`
 
-- **Index Name**: `MachineDateIndex`
-- **Partition Key**: `machineDate` (String, e.g., `IMM-01#2026-12-03`)
-- **Sort Key**: `hour` (Number `0–23`)
-- **Projection**: `ALL`
+**Global Secondary Index:** `MachineDateIndex`
+- Partition Key: `machineDate`
+- Sort Key: `hour`
 
-### Access Patterns (No `Scan` Used)
-- **List entries by machine and date (`GET`)**: `Query` on `MachineDateIndex` with `machineDate = :md` and `scanIndexForward(true)` (returns items sorted ascending by `hour`). Slot-lock items omit `machineDate` and `hour`, so DynamoDB automatically excludes them from `MachineDateIndex` (sparse index).
-- **Fetch entry by ID (`PUT` / `DELETE`)**: `GetItem` with `PK = ENTRY#<entryId>` and `SK = METADATA`.
-- **Create (`POST`)**: `TransactWriteItems` puts `LOCK` (`attribute_not_exists(PK)`) and `METADATA` atomically (`409 Conflict` on collision).
-- **Update (`PUT`)**: Fetches existing item via `GetItem`. Same-slot updates use conditional `PutItem` (`attribute_exists(PK)`); slot changes use `TransactWriteItems` to delete the old `LOCK`, conditionally put the new `LOCK` (`attribute_not_exists(PK)`), and update `METADATA`.
-- **Delete (`DELETE`)**: `TransactWriteItems` deletes both `METADATA` (`attribute_exists(PK)`) and its `LOCK` item atomically.
+The application uses DynamoDB Query and GetItem operations instead of table scans. Transactional writes are used to prevent duplicate production entries.
 
----
+Database model: `db/entries-model.json`
 
-## 7. API Documentation
+## Running the Project Locally
 
-Base URL: `http://localhost:8080`
+### Prerequisites
+- Java 17
+- Apache Maven
+- Node.js and npm
+- Angular CLI 11
+- DynamoDB Local / NoSQL Workbench
 
-### `POST /entries` (Create)
-Request (`201 Created`):
-```json
-{
-  "machineId": "IMM-01",
-  "shiftDate": "2026-12-03",
-  "hour": 9,
-  "producedQty": 100,
-  "rejectedQty": 5
-}
-```
-Response (`201 Created`):
-```json
-{
-  "entryId": "e30870a4-fa84-402f-9513-32349f47f041",
-  "machineId": "IMM-01",
-  "shiftDate": "2026-12-03",
-  "hour": 9,
-  "producedQty": 100,
-  "rejectedQty": 5,
-  "acceptedQty": 95,
-  "rejectPercentage": 5.0
-}
-```
+### Start Backend
 
-### `GET /entries?machineId=IMM-01&date=2026-12-03` (List)
-Both `machineId` and `date` query parameters are required. Returns `200 OK` with a JSON array of entries sorted ascending by `hour`:
-```json
-[
-  {
-    "entryId": "e30870a4-fa84-402f-9513-32349f47f041",
-    "machineId": "IMM-01",
-    "shiftDate": "2026-12-03",
-    "hour": 9,
-    "producedQty": 100,
-    "rejectedQty": 5,
-    "acceptedQty": 95,
-    "rejectPercentage": 5.0
-  }
-]
-```
-
-### `PUT /entries/{entryId}` (Full Update)
-Request (`200 OK`):
-```json
-{
-  "machineId": "IMM-02",
-  "shiftDate": "2026-12-03",
-  "hour": 10,
-  "producedQty": 200,
-  "rejectedQty": 10
-}
-```
-Returns `200 OK` with the updated entry, `404 Not Found` if `entryId` does not exist, or `409 Conflict` if the target `(machineId, shiftDate, hour)` slot is occupied.
-
-### `DELETE /entries/{entryId}` (Delete)
-Response (`200 OK`):
-```json
-{
-  "message": "Production entry deleted successfully.",
-  "entryId": "e30870a4-fa84-402f-9513-32349f47f041"
-}
-```
-
-### Error Response Format (`400` / `404` / `409` / `500`)
-```json
-{
-  "status": 400,
-  "error": "Bad Request",
-  "message": "rejectedQty must not be greater than producedQty.",
-  "details": [
-    "rejectedQty must not be greater than producedQty."
-  ]
-}
-```
-
----
-
-## 8. Validation Rules
-
-Enforced in `ProductionEntryService` (and strict JSON integer deserialization in `JsonMapper`):
-1. `machineId` is mandatory and must be `IMM-01`, `IMM-02`, or `IMM-03`.
-2. `shiftDate` is mandatory and must be a valid calendar date in `YYYY-MM-DD` format.
-3. `hour` is mandatory and must be an integer between `0` and `23`.
-4. `producedQty` is mandatory and must be a non-negative integer (`>= 0`).
-5. `rejectedQty` is mandatory and must be a non-negative integer (`>= 0`).
-6. Decimal values for `hour`, `producedQty`, or `rejectedQty` are rejected (`400`).
-7. `rejectedQty` cannot exceed `producedQty`.
-8. Only one entry is allowed per `(machineId, shiftDate, hour)` (`409 Conflict`).
-
----
-
-## 9. Backend Setup & Run (`localhost:8080`)
-
-Prerequisites: **Java 17** and **Maven 3.9+**.
 ```powershell
-cd d:\machine-production-tracker\backend
+cd backend
 mvn compile exec:java
 ```
 
----
+Backend URL: `http://localhost:8080`
 
-## 10. Frontend Setup & Run (`localhost:4200`)
+### Start Frontend
 
-Prerequisites: **Node.js 12+** and **Angular CLI 11**.
+Open another terminal:
+
 ```powershell
-cd d:\machine-production-tracker\frontend
+cd frontend
 npm install
 npm start
 ```
-Open `http://localhost:4200` in your browser.
 
----
+Frontend URL: `http://localhost:4200`
 
-## 11. How to Start DynamoDB Local (`localhost:8000`)
+Ensure DynamoDB Local is running on port `8000` before starting the backend.
 
-Without Docker:
-1. Open **NoSQL Workbench for Amazon DynamoDB** on Windows.
-2. Enable **DDB Local** in NoSQL Workbench settings (runs on `http://localhost:8000` using Java 17+).
-3. Alternatively, launch the standalone `DynamoDBLocal.jar`:
-   ```powershell
-   java -Djava.library.path=./DynamoDBLocal_lib -jar DynamoDBLocal.jar -sharedDb -port 8000
-   ```
-4. Ensure table `ProductionEntries` (`PK` S, `SK` S) and GSI `MachineDateIndex` (`machineDate` S, `hour` N, Projection `ALL`) exist (or import `db/entries-model.json` in NoSQL Workbench).
+## Testing
 
----
+### Backend
 
-## 12. How to Run Tests
+```powershell
+cd backend
+mvn verify
+```
 
-- **Backend unit + DynamoDB Local integration tests** (requires DynamoDB Local on `localhost:8000`):
-  ```powershell
-  cd d:\machine-production-tracker\backend
-  mvn verify
-  ```
-- **Frontend production build**:
-  ```powershell
-  cd d:\machine-production-tracker\frontend
-  npx ng build --prod
-  ```
-- **Frontend unit tests**:
-  ```powershell
-  cd d:\machine-production-tracker\frontend
-  npx ng test --watch=false --browsers=ChromeHeadless
-  ```
+### Frontend
 
----
+```powershell
+cd frontend
+npx ng test --watch=false --browsers=ChromeHeadless
+```
 
-## 13. AI Tools and Prompts Used
+### Production Build
 
-- **AI Assistant**: Google Antigravity
-- **How AI was used**:
-  - Architecture & DynamoDB single-table modeling prompts: designing `ProductionEntries`, `MachineDateIndex`, and atomic `TransactWriteItems` slot-lock keys without `Scan`.
-  - Backend implementation & review prompts: implementing `LocalHttpServer`, `ProductionEntryHandler`, `ProductionEntryService`, `DynamoDbProductionRepository`, strict decimal rejection (`ACCEPT_FLOAT_AS_INT = false`), and JUnit 5 / Mockito + DynamoDB Local tests.
-  - Frontend implementation & verification prompts: building the Angular 11 Reactive Forms dashboard (`EntryFormComponent`, `EntryDashboardComponent`, `ProductionEntryService`), Karma/Jasmine specs, and running end-to-end API smoke checks.
+```powershell
+npx ng build --prod
+```
 
----
+## Project Structure
 
-## 14. Known Limitations
+```text
+machine-production-tracker/
+│
+├── backend/
+│   └── Java backend application
+│
+├── frontend/
+│   └── Angular application
+│
+├── db/
+│   └── entries-model.json
+│
+└── README.md
+```
 
-- **Local-only server & credentials**: `LocalHttpServer` and `DynamoDbClientFactory` are configured for local execution (`localhost:8080`, `localhost:8000`, dummy credentials `test`/`test`) rather than deployed AWS API Gateway/IAM roles.
-- **No authentication/authorization**: All endpoints are open on `localhost` with wildcard CORS (`Access-Control-Allow-Origin: *`) for local development.
-- **Fixed machine list**: `IMM-01`, `IMM-02`, and `IMM-03` are intentionally fixed in code (`MachineId` enum and `ALLOWED_MACHINES`) per assignment specification rather than stored in a separate DynamoDB table.
-- **Concurrent same-ID update/delete**: While slot creation/moves are atomic via `TransactWriteItems`, `PUT` and `DELETE` perform a `GetItem` first to determine the existing slot key before running the transaction.
+## Future Enhancements
+
+- Real-time machine sensor integration.
+- User authentication and role-based access.
+- Production alerts and notifications.
+- Advanced production reports and exports.
+
+## Author
+
+**Sunuraj**
+
+Full-Stack Machine Production Tracker Project
